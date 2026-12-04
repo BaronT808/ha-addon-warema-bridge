@@ -2,7 +2,7 @@
 
 **[English](#english) · [Deutsch](#deutsch)**
 
-Full description and source: https://github.com/BaronT808/Addon-Warema-Bridge
+Full description and source: https://github.com/BaronT808/ha-addon-warema-bridge
 
 ---
 
@@ -25,7 +25,7 @@ Full description and source: https://github.com/BaronT808/Addon-Warema-Bridge
 
 **Step 2 – Add this repository**
 1. **Settings → Apps → App store → ⋮ (top right) → Repositories**.
-2. Paste `https://github.com/BaronT808/Addon-Warema-Bridge` and click **Add**, then **Close**.
+2. Paste `https://github.com/BaronT808/ha-addon-warema-bridge` and click **Add**, then **Close**.
 
 **Step 3 – Install the app**
 1. Reload the app store page (F5). Scroll down to **Warema WMS Bridge (BaronT808)**.
@@ -119,7 +119,7 @@ If 3 minutes pass, the log shows a timeout. Just restart the app and try again.
 
 **Schritt 2 – Dieses Repository hinzufügen**
 1. **Einstellungen → Apps → App Store → ⋮ (oben rechts) → Repositories**.
-2. `https://github.com/BaronT808/Addon-Warema-Bridge` einfügen, auf **Hinzufügen** und dann **Schließen** klicken.
+2. `https://github.com/BaronT808/ha-addon-warema-bridge` einfügen, auf **Hinzufügen** und dann **Schließen** klicken.
 
 **Schritt 3 – App installieren**
 1. Die App-Store-Seite neu laden (F5). Nach unten scrollen zu **Warema WMS Bridge (BaronT808)**.

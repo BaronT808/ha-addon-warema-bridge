@@ -4,7 +4,7 @@
 
 **[English](#english) · [Deutsch](#deutsch)**
 
-[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FBaronT808%2FAddon-Warema-Bridge)
+[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FBaronT808%2Fha-addon-warema-bridge)
 
 ---
 
@@ -54,7 +54,7 @@ All credit for the bridge and the WMS protocol work goes to the original authors
 **Step 2 – Add this repository**
 1. Click the blue button at the top of this page, **or**:
 2. **Settings → Apps → App store → ⋮ (top right) → Repositories**.
-3. Paste `https://github.com/BaronT808/Addon-Warema-Bridge` and click **Add**, then **Close**.
+3. Paste `https://github.com/BaronT808/ha-addon-warema-bridge` and click **Add**, then **Close**.
 
 **Step 3 – Install the app**
 1. Reload the app store page (F5). Scroll down to **Warema WMS Bridge (BaronT808)**.
@@ -196,7 +196,7 @@ Der Dank für die Bridge und die Arbeit am WMS-Protokoll gebührt den ursprüngl
 **Schritt 2 – Dieses Repository hinzufügen**
 1. Auf den blauen Knopf oben auf dieser Seite klicken, **oder**:
 2. **Einstellungen → Apps → App Store → ⋮ (oben rechts) → Repositories**.
-3. `https://github.com/BaronT808/Addon-Warema-Bridge` einfügen, auf **Hinzufügen** und dann **Schließen** klicken.
+3. `https://github.com/BaronT808/ha-addon-warema-bridge` einfügen, auf **Hinzufügen** und dann **Schließen** klicken.
 
 **Schritt 3 – App installieren**
 1. Die App-Store-Seite neu laden (F5). Nach unten scrollen zu **Warema WMS Bridge (BaronT808)**.

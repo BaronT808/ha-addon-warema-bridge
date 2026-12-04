@@ -35,5 +35,5 @@ LABEL \
     io.hass.arch="${BUILD_ARCH}" \
     io.hass.type="addon" \
     io.hass.version="${BUILD_VERSION}" \
-    org.opencontainers.image.source="https://github.com/BaronT808/Addon-Warema-Bridge" \
+    org.opencontainers.image.source="https://github.com/BaronT808/ha-addon-warema-bridge" \
     org.opencontainers.image.description="Warema WMS to MQTT bridge for Home Assistant"
