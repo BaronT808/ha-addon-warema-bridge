@@ -96,6 +96,7 @@ If 3 minutes pass, the log shows a timeout. Just restart the app and try again.
 | `port closed (USB device disconnected). Exiting, the bridge will be restarted automatically.` | The stick was disconnected. The app restarts itself – nothing to do. If this happens often, use a short USB extension cable or a powered USB hub. |
 | `cannot open /dev/serial/by-id/...` repeated every few seconds | The stick is missing. The app keeps retrying and continues as soon as it is back. |
 | `wmsRetry blindGetPos ...` | A blind did not answer at once and is asked again. Single retries are normal, especially while it moves. If it is always the same blind, its radio reception is weak – move the stick to a better spot. |
+| `Blind ... is not known yet, scanning again` | The blind did not answer the search at the start. The app searches again and then carries out the command. If this happens often, its radio reception is weak. |
 | `wmsTimeout` for all blinds | No radio connection. Check channel, PAN ID and key. |
 
 ---
@@ -190,4 +191,5 @@ Sind die 3 Minuten um, steht ein Timeout im Log. Dann einfach die App neu starte
 | `port closed (USB device disconnected). Exiting, the bridge will be restarted automatically.` | Der Stick war kurz getrennt. Die App startet sich selbst neu, du musst nichts tun. Passiert das oft, hilft eine kurze USB-Verlängerung oder ein aktiver USB-Hub. |
 | `cannot open /dev/serial/by-id/...` alle paar Sekunden | Der Stick fehlt. Die App versucht es weiter und macht weiter, sobald er wieder da ist. |
 | `wmsRetry blindGetPos ...` | Ein Rollo hat nicht sofort geantwortet und wird noch mal gefragt. Einzelne Retries sind normal, vor allem während der Fahrt. Ist es immer dasselbe Rollo, ist sein Funkempfang schwach – den Stick an eine bessere Stelle setzen. |
+| `Blind ... is not known yet, scanning again` | Das Rollo hat bei der Suche nach dem Start nicht geantwortet. Die App sucht noch einmal und führt den Befehl danach aus. Passiert das oft, ist sein Funkempfang schwach. |
 | `wmsTimeout` bei allen Rollos | Keine Funkverbindung. Kanal, PAN-ID und Schlüssel prüfen. |

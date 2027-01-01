@@ -21,6 +21,13 @@ const settingsPar = {
 
 const devices = [];
 
+// Commands that arrive while their blind is not known yet: only the latest one per blind is kept.
+const COMMAND_MAX_AGE_MS = 10000;
+const pendingCommands = new Map();
+
+// true as soon as the stick is initialised and the first device scan is finished
+let ready = false;
+
 function registerDevice(element) {
     log.info('Registering ' + element.snr)
     var topic = 'homeassistant/cover/' + element.snr + '/' + element.snr + '/config'
@@ -190,6 +197,8 @@ function registerDevice(element) {
 
     if (ignoredDevices.includes(element.snr.toString())) {
         log.info('Ignoring and removing device ' + element.snr + ' (type ' + element.type + ')')
+    } else if (devices[element.snr]) {
+        log.debug('Device ' + element.snr + ' is already registered')
     } else {
         log.info('Adding device ' + element.snr + ' (type ' + element.type + ')')
 
@@ -230,6 +239,9 @@ function callback(err, msg) {
                     msg.payload.devices.forEach(element => registerDevice(element))
                 }
                 log.info('Registered devices:\n' + JSON.stringify(stickUsb.vnBlindsList(), null, 2))
+
+                ready = true;
+                runPendingCommands();
                 break;
             case 'wms-vb-rcv-weather-broadcast':
                 log.silly('Weather broadcast:\n' + JSON.stringify(msg.payload, null, 2))
@@ -269,8 +281,60 @@ function callback(err, msg) {
                 log.info('UNKNOWN MESSAGE: ' + JSON.stringify(msg, null, 2));
         }
 
-        client.publish('warema/bridge/state', 'online', {retain: true})
+        if (ready) {
+            client.publish('warema/bridge/state', 'online', {retain: true})
+        }
     }
+}
+
+// Runs a command now, or keeps it until the blind is known.
+function handleCommand(device, command, message) {
+    if (!ready) {
+        log.info('Not ready yet, keeping command ' + command + ' ' + message + ' for ' + device);
+        pendingCommands.set(device, {command, message, ts: performance.now(), rescanned: false});
+    } else if (stickUsb.vnBlindGet(device)) {
+        executeCommand(device, command, message);
+    } else if (canRescan(device)) {
+        // e.g. weak reception: the blind did not answer the scan at startup
+        log.warn('Blind ' + device + ' is not known yet, scanning again');
+        pendingCommands.set(device, {command, message, ts: performance.now(), rescanned: true});
+        stickUsb.scanDevices({autoAssignBlinds: false});
+    } else {
+        log.warn('Command ' + command + ' ' + message + ' ignored, unknown blind ' + device);
+    }
+}
+
+function canRescan(device) {
+    return forceDevices.length === 0 && !ignoredDevices.includes(device);
+}
+
+// Called after every device scan.
+function runPendingCommands() {
+    const commands = [...pendingCommands];
+    pendingCommands.clear();
+
+    commands.forEach(([device, pending]) => {
+        const {command, message, ts, rescanned} = pending;
+        try {
+            if (performance.now() - ts > COMMAND_MAX_AGE_MS) {
+                log.warn('Command ' + command + ' ' + message + ' for ' + device + ' discarded, too old');
+            } else if (stickUsb.vnBlindGet(device)) {
+                log.info('Running kept command ' + command + ' ' + message + ' for ' + device);
+                executeCommand(device, command, message);
+            } else if (!rescanned && canRescan(device)) {
+                pendingCommands.set(device, {...pending, rescanned: true});
+                stickUsb.scanDevices({autoAssignBlinds: false});
+            } else {
+                log.warn('Command ' + command + ' ' + message + ' discarded, blind ' + device + ' not found');
+            }
+        } catch (err) {
+            logCommandError(device, command, err);
+        }
+    });
+}
+
+function logCommandError(device, command, err) {
+    log.error('Command ' + command + ' for ' + device + ' failed: ' + (err && err.stack || err));
 }
 
 const stickUsb = new warema(settingsPar.wmsSerialPort,
@@ -305,6 +369,9 @@ client.on('connect', function () {
         'warema/+/set_tilt',
         'homeassistant/status'
     ]);
+
+    // Covers reconnects too: the broker has published our last will ("offline") in the meantime
+    client.publish('warema/bridge/state', ready ? 'online' : 'offline', {retain: true})
 })
 
 client.on('error', function (error) {
@@ -327,6 +394,15 @@ client.on('message', function (topic, message) {
     }
 
     //scope === 'warema'
+    try {
+        handleCommand(device, command, message);
+    } catch (err) {
+        // A failing command must never take the bridge down
+        logCommandError(device, command, err);
+    }
+});
+
+function executeCommand(device, command, message) {
     switch (command) {
         case 'set':
             switch (message) {
@@ -355,10 +431,15 @@ client.on('message', function (topic, message) {
             stickUsb.vnBlindSetPosition(device, parseInt(message), parseInt(devices[device]['angle']))
             break;
         case 'set_tilt':
+            if (!(devices[device].position >= 0)) {
+                // Without a known position the blind would move to position 0
+                log.warn('Tilt command for ' + device + ' ignored, position not known yet');
+                break;
+            }
             log.debug('Setting ' + device + ' to ' + message + '°, position ' + devices[device].position);
             stickUsb.vnBlindSetPosition(device, parseInt(devices[device]['position']), parseInt(message))
             break;
         default:
             log.info('Unrecognised command from HA')
     }
-});
+}
