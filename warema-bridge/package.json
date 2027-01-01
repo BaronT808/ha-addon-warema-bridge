@@ -1,11 +1,11 @@
 {
   "name": "addon-warema-bridge",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Warema WMS to MQTT bridge for Home Assistant",
   "scripts": {
     "start": "node rootfs/srv/index.js",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@serialport/parser-delimiter": "^13.0.0",
