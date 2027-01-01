@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.3
+
+- **Fix:** A command sent shortly after the start no longer crashes the bridge
+  (`TypeError: log.W is not a function`). Errors in a single command are logged, the bridge keeps running.
+- **Fix:** Blinds are shown as available only when the stick is ready and the search for blinds is finished.
+- **New:** A command that arrives during the start is kept for up to 10 seconds and then carried out.
+  Only the latest command per blind counts.
+- **New:** If a blind did not answer the search at the start, the next command for it triggers a new search.
+- **Fix:** Stopping one blind no longer deletes waiting commands of other blinds. Stop is now sent first.
+- **Fix:** A tilt command is ignored while the position of the blind is still unknown. Previously an
+  invalid radio command was sent.
+
 ## 1.0.2
 
 - Updated building blocks: `serialport` 13 (USB stick), `mqtt` 5 (connection to Home Assistant),
