@@ -9,8 +9,8 @@
   Only the latest command per blind counts.
 - **New:** If a blind did not answer the search at the start, the next command for it triggers a new search.
 - **Fix:** Stopping one blind no longer deletes waiting commands of other blinds. Stop is now sent first.
-- **Fix:** A tilt command is ignored while the position of the blind is still unknown. Previously the blind
-  could have opened completely.
+- **Fix:** A tilt command is ignored while the position of the blind is still unknown. Previously an
+  invalid radio command was sent.
 
 ## 1.0.2
 

@@ -432,7 +432,7 @@ function executeCommand(device, command, message) {
             break;
         case 'set_tilt':
             if (!(devices[device].position >= 0)) {
-                // Without a known position the blind would move to position 0
+                // Without a known position the radio command would be invalid
                 log.warn('Tilt command for ' + device + ' ignored, position not known yet');
                 break;
             }
