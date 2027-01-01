@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- **Fix:** The WMS key no longer appears in the log. Until now it was printed at log level `debug`, and at
+  the normal level if the stick did not confirm the key. Only the search for the network parameters
+  (PAN ID `FFFF`) still shows it, because that is its purpose.
+
 ## 1.0.3
 
 - **Fix:** A command sent shortly after the start no longer crashes the bridge
