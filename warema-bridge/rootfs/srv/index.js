@@ -387,7 +387,7 @@ client.on('message', function (topic, message) {
     log.debug('scope: ' + scope + ', device: ' + device + ', command: ' + command)
     log.debug('message: ' + message)
 
-    if (scope === 'homeassistant' && command === 'status') {
+    if (topic === 'homeassistant/status') {
         if (message === 'online') {
             log.info('Home Assistant is online');
         }
