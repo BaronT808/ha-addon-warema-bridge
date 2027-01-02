@@ -227,6 +227,10 @@ function callback(err, msg) {
 
                 stickUsb.scanDevices({autoAssignBlinds: false});
                 break;
+            case 'wms-vb-init-failed':
+                // Never report "online" with a stick that is not set up: restart and try again
+                warema.fatal('WMS stick did not confirm: ' + msg.payload.unconfirmed.join(', ') + '.');
+                break;
             case 'wms-vb-scanned-devices':
                 log.info('Scanned devices:\n' + JSON.stringify(msg.payload, null, 2));
                 if (forceDevices && forceDevices.length) {

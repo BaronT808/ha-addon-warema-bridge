@@ -14,9 +14,10 @@ const hex = util.snrNumToHex;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // answersScan(snr, n): does the blind answer the n-th scan request?
+// confirms(cmd, n): does the stick confirm the n-th key (K) or channel (M) command?
 // angle: angle byte the blinds report (7F = 0 %, FF = no angle)
-function startBridge(t, {answersScan = () => true, angle = '7F', env = {}} = {}) {
-    const sent = [], published = [], warnings = [], intervals = [];
+function startBridge(t, {answersScan = () => true, confirms = () => true, angle = '7F', env = {}} = {}) {
+    const sent = [], published = [], warnings = [], intervals = [], exits = [], setups = {K: 0, M: 0};
     let scans = 0;
 
     class FakePort extends EventEmitter {
@@ -31,7 +32,9 @@ function startBridge(t, {answersScan = () => true, angle = '7F', env = {}} = {})
             sent.push(cmd);
             if (cmd === '{G}') this.answer('{gWMS USB-Stick');
             else if (cmd === '{V}') this.answer('{v1');
-            else if (/^\{(K|M)/.test(cmd)) this.answer('{a');
+            else if (/^\{(K|M)/.test(cmd)) {
+                if (confirms(cmd[1], ++setups[cmd[1]])) this.answer('{a');
+            }
             else if (cmd.startsWith('{R04FFFFFF7020')) {
                 scans++;
                 [A, B].filter(snr => answersScan(snr, scans))
@@ -57,6 +60,14 @@ function startBridge(t, {answersScan = () => true, angle = '7F', env = {}} = {})
     const originalLoad = Module._load;
     const originalSetInterval = global.setInterval;
     const originalWarn = log.warn, originalError = log.error;
+    t.mock.method(process, 'exit', code => exits.push(code));
+    // do not wait the full 2 s for each missing confirmation
+    const WmsMsg = util.wmsMsgNew;
+    util.wmsMsgNew = function (...args) {
+        const msg = new WmsMsg(...args);
+        if (msg.msgType.startsWith('stick')) msg.timeout = 100;
+        return msg;
+    };
     Module._load = (name, ...rest) => fakes[name] || originalLoad(name, ...rest);
     global.setInterval = (...args) => { const i = originalSetInterval(...args); intervals.push(i); return i; };
     log.warn = log.error = text => warnings.push(String(text));
@@ -69,6 +80,7 @@ function startBridge(t, {answersScan = () => true, angle = '7F', env = {}} = {})
     t.after(() => {
         intervals.forEach(clearInterval);
         Module._load = originalLoad;
+        util.wmsMsgNew = WmsMsg;
         global.setInterval = originalSetInterval;
         log.warn = originalWarn;
         log.error = originalError;
@@ -76,7 +88,7 @@ function startBridge(t, {answersScan = () => true, angle = '7F', env = {}} = {})
 
     const states = () => published.filter(([topic]) => topic === 'warema/bridge/state').map(([, p]) => p);
     return {
-        sent, published, warnings, client, states,
+        sent, published, warnings, client, states, exits, setups,
         scans: () => scans,
         command: (snr, command, message) => client.emit('message', `warema/${snr}/${command}`, Buffer.from(message)),
         moves: () => sent.filter(cmd => /7070/.test(cmd)),
@@ -216,4 +228,45 @@ test('a restart of Home Assistant is not taken for a blind command', async t => 
     await sleep(300);
     assert.strictEqual(bridge.scans(), scans);
     assert.deepStrictEqual(bridge.warnings, []);
+});
+
+for (const silent of ['K', 'M']) {
+    test(`stick never confirms ${silent}: no scan, never online, no command, restart`, async t => {
+        const bridge = startBridge(t, {confirms: cmd => cmd !== silent});
+        bridge.command(A, 'set', 'OPEN');
+        await sleep(3500);
+        assert.deepStrictEqual(bridge.states(), ['offline']);
+        assert.strictEqual(bridge.scans(), 0);
+        starts(bridge.moves(), []);
+        assert.deepStrictEqual(bridge.setups, {K: 3, M: 3});
+        assert.deepStrictEqual(bridge.exits, [1]);
+        assert.ok(!bridge.warnings.some(w => w.includes('0'.repeat(32))), 'key in log');
+    });
+
+    test(`stick confirms ${silent} only at the second attempt: bridge gets ready without restart`, async t => {
+        const bridge = startBridge(t, {confirms: (cmd, n) => cmd !== silent || n > 1});
+        bridge.command(A, 'set', 'OPEN');
+        await bridge.online();
+        await sleep(500);
+        assert.deepStrictEqual(bridge.setups, {K: 2, M: 2});
+        assert.deepStrictEqual(bridge.exits, []);
+        starts(bridge.moves(), [OPEN(A)]);
+    });
+}
+
+test('scan without any answer is no error: the stick works, bridge is online', async t => {
+    const bridge = startBridge(t, {answersScan: () => false});
+    await bridge.online();
+    assert.strictEqual(bridge.scans(), 3);
+    assert.deepStrictEqual(bridge.setups, {K: 1, M: 1});
+    assert.deepStrictEqual(bridge.exits, []);
+});
+
+test('search for the network parameters still starts without confirmation', async t => {
+    const bridge = startBridge(t, {confirms: () => false, env: {WMS_PAN_ID: 'FFFF'}});
+    const infos = [];
+    t.mock.method(log, 'info', text => infos.push(String(text)));
+    await sleep(2000);
+    assert.ok(infos.some(i => i.includes('Starting getting network')));
+    assert.deepStrictEqual(bridge.exits, []);
 });

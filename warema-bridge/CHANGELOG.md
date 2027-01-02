@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+
+- **Fix:** The bridge no longer reports `online` if the USB stick did not confirm the WMS key or the channel.
+  It tries the setup up to three times. If the confirmation is still missing, the bridge stays `offline` and
+  restarts itself. Previously a missing confirmation counted as a successful start.
+
 ## 1.0.5
 
 - **Fix:** Moving a blind to a percentage position no longer sends an invalid angle (`AN`) in the radio
