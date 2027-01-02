@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- **Fix:** Moving a blind to a percentage position no longer sends an invalid angle (`AN`) in the radio
+  command. The bridge now uses the angle the blind last reported, or 0 if none is known.
+- **Fix:** The reported slat angle is now published on `warema/<serial number>/tilt`. Previously this
+  topic never received a value, so Home Assistant did not know the tilt of slatted blinds.
+
 ## 1.0.4
 
 - **Fix:** The WMS key no longer appears in the log. Until now it was printed at log level `debug`, and at
