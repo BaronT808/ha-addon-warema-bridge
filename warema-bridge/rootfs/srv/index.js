@@ -272,8 +272,9 @@ function callback(err, msg) {
                             client.publish('warema/' + msg.payload.snr + '/state', 'stopped', {retain: true});
                     }
                 }
-                if (typeof msg.payload.tilt !== "undefined") {
-                    devices[msg.payload.snr].tilt = msg.payload.tilt;
+                // Position -1: nothing reported yet. Angle out of range (FF on the radio): blind has no angle.
+                if (msg.payload.position >= 0 && Math.abs(msg.payload.angle) <= 100) {
+                    devices[msg.payload.snr].angle = msg.payload.angle;
                     client.publish('warema/' + msg.payload.snr + '/tilt', '' + msg.payload.angle, {retain: true})
                 }
                 break;
@@ -428,7 +429,7 @@ function executeCommand(device, command, message) {
             break;
         case 'set_position':
             log.debug('Setting ' + device + ' to ' + message + '%, angle ' + devices[device].angle);
-            stickUsb.vnBlindSetPosition(device, parseInt(message), parseInt(devices[device]['angle']))
+            stickUsb.vnBlindSetPosition(device, parseInt(message), devices[device].angle)
             break;
         case 'set_tilt':
             if (!(devices[device].position >= 0)) {

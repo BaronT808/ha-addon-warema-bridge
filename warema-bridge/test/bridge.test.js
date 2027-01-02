@@ -14,7 +14,8 @@ const hex = util.snrNumToHex;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // answersScan(snr, n): does the blind answer the n-th scan request?
-function startBridge(t, {answersScan = () => true, env = {}} = {}) {
+// angle: angle byte the blinds report (7F = 0 %, FF = no angle)
+function startBridge(t, {answersScan = () => true, angle = '7F', env = {}} = {}) {
     const sent = [], published = [], warnings = [], intervals = [];
     let scans = 0;
 
@@ -37,7 +38,7 @@ function startBridge(t, {answersScan = () => true, env = {}} = {}) {
                     .forEach(snr => this.answer('{r' + hex(snr) + '7021' + 'ABCD' + '25' + '0'.repeat(32)));
             } else if (/8010/.test(cmd)) {
                 // position 100 %, standing still
-                this.answer('{r' + cmd.slice(4, 10) + '8011' + '01000005' + 'C87FFFFF00');
+                this.answer('{r' + cmd.slice(4, 10) + '8011' + '01000005' + 'C8' + angle + 'FFFF00');
             } else if (/7070/.test(cmd)) {
                 this.answer('{r' + cmd.slice(4, 10) + '7071' + '0'.repeat(20));
             }
@@ -180,4 +181,28 @@ test('errors in a command, unknown blinds and early tilt commands do not crash',
     await sleep(300);
     starts(bridge.moves(), [OPEN(A)]);
     assert.ok(bridge.warnings.some(w => w.includes('boom')));
+});
+
+test('set_position keeps the reported slat angle, which is also published as tilt', async t => {
+    const bridge = startBridge(t, {angle: 'A5', env: {FORCE_DEVICES: `${A}:20`}});
+    const tilts = () => bridge.published.filter(([topic]) => topic === `warema/${A}/tilt`).map(([, p]) => p);
+    await bridge.online();
+    bridge.command(A, 'set_position', '50'); // angle not known yet: 0 %
+    await sleep(2500);
+    bridge.command(A, 'set_position', '25');
+    await sleep(500);
+    assert.deepStrictEqual(bridge.moves(), ['64', '32'].map((pos, i) => '{R06' + hex(A) + '707003' + pos + ['7F', 'A5'][i] + 'FFFF}'));
+    assert.ok(tilts().length > 0);
+    assert.ok(tilts().every(tilt => tilt === '51'), tilts().join());
+});
+
+test('set_position uses angle 0 for blinds that report no angle', async t => {
+    const bridge = startBridge(t, {angle: 'FF'});
+    await bridge.online();
+    bridge.command(A, 'set', 'CLOSE');
+    await sleep(2500);
+    bridge.command(A, 'set_position', '50');
+    await sleep(500);
+    assert.strictEqual(bridge.moves().pop(), '{R06' + hex(A) + '707003647FFFFF}');
+    assert.ok(!bridge.published.some(([topic]) => topic === `warema/${A}/tilt`));
 });
