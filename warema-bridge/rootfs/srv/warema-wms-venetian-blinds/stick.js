@@ -7,6 +7,7 @@ const wmsUtil = require('./wms-util.js')
 const log = require('../logger.js');
 
 const DELAY_MSG_PROC = 5;
+const INIT_ATTEMPTS = 3;
 
 const defaultSettings = Object.freeze({
     autoOpen: true
@@ -515,37 +516,58 @@ class Stick {
     };
 
     // ~ ~ method ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-    initWmsNetwork() {
-        // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
-        function initWmsMsgCompletion(error, wmsMsgSend, wmsMsgRcv) {
-            privateHandleWmsCompletionGeneric(error, wmsMsgSend, wmsMsgRcv);
+    // The stick must confirm the key and the channel. Otherwise all steps are repeated; after
+    // INIT_ATTEMPTS the callback gets "wms-vb-init-failed" and the stick does not become ready.
+    // (A timeout of a scanRequest is different: it is the normal end of a scan, see scanDevices.)
+    initWmsNetwork(attempt = 1) {
+        var stickObj = this;
+        var unconfirmed = [];
 
-            if ((!error) || (error === "timeout")) {
-                //~ if( error === "timeout" ) { // timeout is normal result of scan request when used
-                //~ privateFinishScannedDevices( stickObj );
-                //~ log.info( stickObj.name+" initWmsMsgCompletion completed with scanRequest." );
-                //~ }
-                //~ else{
-                log.silly(stickObj.name + " initWmsMsgCompletion " + wmsMsgSend.msgType);
-                //~ }
-                stickObj.status = "ready";
-                privateInitWmsStatistics(stickObj);
-                stickObj.callback(error, {topic: "wms-vb-init-completion", payload: {status: stickObj.status}});
-            } else if (error) {
-                log.error(stickObj.name + " Error initWmsMsgCompletion " + wmsMsgSend.msgType + ": " + error);
+        // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+        function requiredStepCompletion(error, wmsMsgSend, wmsMsgRcv) {
+            privateHandleWmsCompletionGeneric(error, wmsMsgSend, wmsMsgRcv);
+            if (error) {
+                unconfirmed.push(wmsMsgSend.msgType);
             }
         }
 
         // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+        function lastStepCompletion(error, wmsMsgSend, wmsMsgRcv) {
+            requiredStepCompletion(error, wmsMsgSend, wmsMsgRcv);
 
-        var stickObj = this;
+            if (unconfirmed.length > 0) {
+                log.warn(stickObj.name + " did not confirm " + unconfirmed.join(", ") +
+                    " (attempt " + attempt + " of " + INIT_ATTEMPTS + ").");
+                if (attempt < INIT_ATTEMPTS) {
+                    stickObj.initWmsNetwork(attempt + 1);
+                    return;
+                }
+                // The search for the network parameters only listens, so it may go on.
+                if (stickObj.panid !== "FFFF") {
+                    stickObj.status = "error";
+                    stickObj.callback("init failed", {
+                        topic: "wms-vb-init-failed",
+                        payload: {status: stickObj.status, unconfirmed: unconfirmed}
+                    });
+                    return;
+                }
+            }
+
+            stickObj.status = "ready";
+            privateInitWmsStatistics(stickObj);
+            stickObj.callback("", {topic: "wms-vb-init-completion", payload: {status: stickObj.status}});
+        }
+
+        // . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+        stickObj.status = "init";
         privateCmdQueueEnqueue(stickObj, new wmsUtil.wmsMsgNew("stickGetName", 0, {}), privateHandleWmsCompletionGeneric);
         privateCmdQueueEnqueue(stickObj, new wmsUtil.wmsMsgNew("stickGetVersion", 0, {}), privateHandleWmsCompletionGeneric);
-        privateCmdQueueEnqueue(stickObj, new wmsUtil.wmsMsgNew('stickSetKey', 0, {key: stickObj.key}), privateHandleWmsCompletionGeneric);
+        privateCmdQueueEnqueue(stickObj, new wmsUtil.wmsMsgNew('stickSetKey', 0, {key: stickObj.key}), requiredStepCompletion);
         privateCmdQueueEnqueue(stickObj, new wmsUtil.wmsMsgNew("stickSwitchChannel", 0, {
             channel: stickObj.channel,
             panId: stickObj.panid
-        }), initWmsMsgCompletion);
+        }), lastStepCompletion);
 
         setTimeout(function () {
             privateCmdQueueProcess(stickObj);
