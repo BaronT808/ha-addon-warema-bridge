@@ -206,3 +206,14 @@ test('set_position uses angle 0 for blinds that report no angle', async t => {
     assert.strictEqual(bridge.moves().pop(), '{R06' + hex(A) + '707003647FFFFF}');
     assert.ok(!bridge.published.some(([topic]) => topic === `warema/${A}/tilt`));
 });
+
+test('a restart of Home Assistant is not taken for a blind command', async t => {
+    const bridge = startBridge(t);
+    await bridge.online();
+    const scans = bridge.scans();
+    bridge.client.emit('message', 'homeassistant/status', Buffer.from('offline'));
+    bridge.client.emit('message', 'homeassistant/status', Buffer.from('online'));
+    await sleep(300);
+    assert.strictEqual(bridge.scans(), scans);
+    assert.deepStrictEqual(bridge.warnings, []);
+});

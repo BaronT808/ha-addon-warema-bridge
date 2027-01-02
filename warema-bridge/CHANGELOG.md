@@ -6,6 +6,8 @@
   command. The bridge now uses the angle the blind last reported, or 0 if none is known.
 - **Fix:** The reported slat angle is now published on `warema/<serial number>/tilt`. Previously this
   topic never received a value, so Home Assistant did not know the tilt of slatted blinds.
+- **Fix:** A restart of Home Assistant no longer causes the warning `unknown blind status` or an unnecessary
+  search for blinds. The bridge mistook the status message of Home Assistant for a command to a blind.
 
 ## 1.0.4
 
